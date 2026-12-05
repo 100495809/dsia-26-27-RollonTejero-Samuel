@@ -3,10 +3,12 @@ import json
 from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from config.settings import settings
+from src.clients.ai_client import AIClientError
 from src.models.predictor import HousePricePredictor
+from src.pipeline import ValuationPipeline
 
 
 class MetricsResponse(BaseModel):
@@ -38,13 +40,48 @@ class PredictionResponse(BaseModel):
     currency: str = "EUR"
 
 
+class EvaluationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    area: float = Field(ge=15, le=800, allow_inf_nan=False)
+    rooms: int = Field(ge=0)
+    baths: int = Field(ge=1)
+    has_lift: bool
+    district: str | None = Field(default=None, min_length=1, max_length=80)
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validar_ubicacion(self) -> "EvaluationRequest":
+        tiene_latitud = self.latitude is not None
+        tiene_longitud = self.longitude is not None
+
+        if tiene_latitud != tiene_longitud:
+            raise ValueError("Se deben indicar latitud y longitud conjuntamente")
+        if tiene_latitud == (self.district is not None):
+            raise ValueError("Indique un distrito o un par de coordenadas, no ambos")
+
+        return self
+
+
+class EvaluationResponse(BaseModel):
+    property: dict[str, object]
+    location: dict[str, str]
+    predicted_price: float
+    currency: str = "EUR"
+    valuation_report: str
+    ai_provider: str
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.predictor = None
+    app.state.pipeline = None
     app.state.model_error = None
 
     try:
         app.state.predictor = HousePricePredictor()
+        app.state.pipeline = ValuationPipeline(predictor=app.state.predictor)
     except FileNotFoundError as error:
         app.state.model_error = str(error)
 
@@ -118,3 +155,32 @@ def predict(data: PredictionRequest, request: Request) -> PredictionResponse:
     predicted_price = predictor.predict_price(property_data)
 
     return PredictionResponse(predicted_price=predicted_price)
+
+
+@app.post("/evaluate", response_model=EvaluationResponse)
+def evaluate(data: EvaluationRequest, request: Request) -> EvaluationResponse:
+    pipeline = request.app.state.pipeline
+    if pipeline is None:
+        raise HTTPException(status_code=503, detail="El modelo no esta cargado")
+
+    property_data = {
+        "CONSTRUCTEDAREA": data.area,
+        "ROOMNUMBER": data.rooms,
+        "BATHNUMBER": data.baths,
+        "HASLIFT": int(data.has_lift),
+    }
+    if data.district is not None:
+        property_data["district"] = data.district
+    else:
+        property_data["LATITUDE"] = data.latitude
+        property_data["LONGITUDE"] = data.longitude
+
+    try:
+        result = pipeline.evaluate_property(property_data)
+    except AIClientError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=f"No se pudo generar el informe de tasacion: {error}",
+        ) from error
+
+    return EvaluationResponse(**result)
