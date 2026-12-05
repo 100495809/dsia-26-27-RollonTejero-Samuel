@@ -27,7 +27,7 @@ class Settings:
     # Configuración del servicio LLM remoto vía Tailscale o servidor compatible
     LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:8000")
     LLM_MODEL_ID = os.getenv("LLM_MODEL_ID")
-    LLM_API_KEY = os.getenv("LLM_API_KEY")
+    LLM_API_KEY = os.getenv("NVIDIA_API_KEY") or os.getenv("LLM_API_KEY")
 
     # Modo mock para pruebas y CI sin requerir conexión externa
     LLM_MOCK = os.getenv("LLM_MOCK", "true").lower() in ("true", "1", "yes")
