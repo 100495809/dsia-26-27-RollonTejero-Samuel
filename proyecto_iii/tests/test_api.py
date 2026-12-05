@@ -74,3 +74,74 @@ def test_metrics_reports_invalid_json(mocker, tmp_path):
 
     assert response.status_code == 500
     assert response.json()["detail"] == "El archivo de metricas no contiene JSON valido"
+
+
+def test_predict_returns_price_from_loaded_model(mocker):
+    predictor = mocker.Mock()
+    predictor.predict_price.return_value = 420000.5
+    mocker.patch("src.api.main.HousePricePredictor", return_value=predictor)
+    datos = {
+        "area": 85,
+        "rooms": 2,
+        "baths": 1,
+        "has_lift": True,
+        "district": "Centro",
+    }
+
+    with TestClient(app) as client:
+        response = client.post("/predict", json=datos)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "predicted_price": 420000.5,
+        "currency": "EUR",
+    }
+    predictor.predict_price.assert_called_once_with(
+        {
+            "CONSTRUCTEDAREA": 85,
+            "ROOMNUMBER": 2,
+            "BATHNUMBER": 1,
+            "HASLIFT": 1,
+            "district": "Centro",
+        }
+    )
+
+
+def test_predict_rejects_invalid_input(mocker):
+    mocker.patch("src.api.main.HousePricePredictor", return_value=mocker.Mock())
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/predict",
+            json={
+                "area": 10,
+                "rooms": -1,
+                "baths": 0,
+                "has_lift": 2,
+                "district": " ",
+            },
+        )
+
+    assert response.status_code == 422
+
+
+def test_predict_reports_missing_model(mocker):
+    mocker.patch(
+        "src.api.main.HousePricePredictor",
+        side_effect=FileNotFoundError("No se encontro el modelo"),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/predict",
+            json={
+                "area": 85,
+                "rooms": 2,
+                "baths": 1,
+                "has_lift": True,
+                "district": "Centro",
+            },
+        )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "El modelo no esta cargado"
