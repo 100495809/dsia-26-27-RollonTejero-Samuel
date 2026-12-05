@@ -62,6 +62,12 @@ def test_train_and_evaluate_generates_metrics(sample_training_data: pd.DataFrame
     assert metrics["test_samples"] == 10
     assert metrics["mae"] >= 0.0
     assert metrics["rmse"] >= 0.0
+    assert metrics["baseline"]["model"] == "DummyRegressor(strategy='mean')"
+    assert metrics["baseline"]["mae"] >= 0.0
+    assert metrics["baseline"]["rmse"] >= 0.0
+    assert "mae_reduction_percent" in metrics["improvement_vs_baseline"]
+    assert "rmse_reduction_percent" in metrics["improvement_vs_baseline"]
+    assert "r2_score_delta" in metrics["improvement_vs_baseline"]
 
 
 def test_save_and_load_predictor(sample_training_data: pd.DataFrame, tmp_path: Path):

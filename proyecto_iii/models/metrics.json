@@ -3,5 +3,16 @@
   "test_samples": 18934,
   "mae": 79255.24,
   "rmse": 141260.12,
-  "r2_score": 0.8772
+  "r2_score": 0.8772,
+  "baseline": {
+    "model": "DummyRegressor(strategy='mean')",
+    "mae": 255815.89,
+    "rmse": 403171.76,
+    "r2_score": 0.0
+  },
+  "improvement_vs_baseline": {
+    "mae_reduction_percent": 69.02,
+    "rmse_reduction_percent": 64.96,
+    "r2_score_delta": 0.8773
+  }
 }

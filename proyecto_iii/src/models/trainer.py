@@ -10,6 +10,7 @@ import sys
 import joblib
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import train_test_split
@@ -96,10 +97,29 @@ def train_and_evaluate(df, test_size=0.2, random_state=42):
     log.info("Evaluando predicciones sobre el conjunto de test...")
     y_pred = pipeline.predict(X_test)
 
-    # Calculo de las tres metricas principales requeridas
+    baseline = DummyRegressor(strategy="mean")
+    baseline.fit(X_train, y_train)
+    y_pred_baseline = baseline.predict(X_test)
+
     mae = float(mean_absolute_error(y_test, y_pred))
     rmse = float(root_mean_squared_error(y_test, y_pred))
     r2 = float(r2_score(y_test, y_pred))
+    baseline_mae = float(mean_absolute_error(y_test, y_pred_baseline))
+    baseline_rmse = float(root_mean_squared_error(y_test, y_pred_baseline))
+    baseline_r2 = float(r2_score(y_test, y_pred_baseline))
+    baseline_r2_display = round(baseline_r2, 4)
+    if baseline_r2_display == 0:
+        baseline_r2_display = 0.0
+
+    if baseline_mae == 0:
+        mae_reduction_percent = None
+    else:
+        mae_reduction_percent = round((baseline_mae - mae) / baseline_mae * 100, 2)
+
+    if baseline_rmse == 0:
+        rmse_reduction_percent = None
+    else:
+        rmse_reduction_percent = round((baseline_rmse - rmse) / baseline_rmse * 100, 2)
 
     metrics = {
         "train_samples": int(len(X_train)),
@@ -107,9 +127,26 @@ def train_and_evaluate(df, test_size=0.2, random_state=42):
         "mae": round(mae, 2),
         "rmse": round(rmse, 2),
         "r2_score": round(r2, 4),
+        "baseline": {
+            "model": "DummyRegressor(strategy='mean')",
+            "mae": round(baseline_mae, 2),
+            "rmse": round(baseline_rmse, 2),
+            "r2_score": baseline_r2_display,
+        },
+        "improvement_vs_baseline": {
+            "mae_reduction_percent": mae_reduction_percent,
+            "rmse_reduction_percent": rmse_reduction_percent,
+            "r2_score_delta": round(r2 - baseline_r2, 4),
+        },
     }
 
     log.info("Metricas obtenidas: MAE=%.2f €, RMSE=%.2f €, R2=%.4f", mae, rmse, r2)
+    log.info(
+        "Baseline: MAE=%.2f €, RMSE=%.2f €, R2=%.4f",
+        baseline_mae,
+        baseline_rmse,
+        baseline_r2,
+    )
     return pipeline, metrics
 
 

@@ -3,11 +3,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
-import requests
+import time
+from openai import APIConnectionError, APIError, APITimeoutError, OpenAI
 
 from config.settings import settings
 
 logger = logging.getLogger("ai_client")
+MAX_INTENTOS = 3
+RETRASO_REINTENTO = 1.0
 
 
 @dataclass
@@ -37,12 +40,7 @@ class AIClient:
         if provider is not None:
             self.provider = provider.lower().strip()
         else:
-            if self.mock_mode:
-                self.provider = "mock"
-            elif settings.HF_TOKEN:
-                self.provider = "hf"
-            else:
-                self.provider = "remote"
+            self.provider = "mock" if self.mock_mode else "remote"
 
         # Identificador del modelo
         if model_id is not None:
@@ -60,10 +58,7 @@ class AIClient:
         if api_key is not None:
             self.api_key = api_key
         else:
-            if settings.HF_TOKEN:
-                self.api_key = settings.HF_TOKEN
-            else:
-                self.api_key = settings.LLM_API_KEY
+            self.api_key = settings.LLM_API_KEY
 
     def complete(self, prompt: str) -> AIResponse:
         """Envia un prompt al proveedor seleccionado y devuelve un objeto AIResponse"""
@@ -86,36 +81,48 @@ class AIClient:
     def _complete_remote(self, prompt: str) -> AIResponse:
         """Realiza la llamada a un servicio remoto compatible con OpenAI"""
         logger.info("Realizando llamada a servidor remoto en %s...", self.base_url)
-        base_url_limpia = self.base_url.rstrip("/")
-        if ":11434" in base_url_limpia and not base_url_limpia.endswith("/v1"):
-            base_url_limpia = base_url_limpia + "/v1"
+        if not self.api_key:
+            raise AIClientError("Falta NVIDIA_API_KEY o LLM_API_KEY para llamar al servicio remoto")
 
-        endpoint = f"{base_url_limpia}/chat/completions"
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        cliente = OpenAI(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            max_retries=0,
+            timeout=60.0,
+        )
 
         if self.model_id is not None and self.model_id != "":
             modelo_remoto = self.model_id
         else:
-            modelo_remoto = "gemma4:e2b"
-        payload = {
-            "model": modelo_remoto,
-            "messages": [{"role": "user", "content": prompt}],
-            "max_tokens": 1024,
-            "chat_template_kwargs": {"enable_thinking": False},
-        }
+            modelo_remoto = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+
+        response = None
+        for intento in range(MAX_INTENTOS):
+            try:
+                response = cliente.chat.completions.create(
+                    model=modelo_remoto,
+                    messages=[{"role": "user", "content": prompt}],
+                    max_tokens=1024,
+                    extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+                )
+                break
+            except (APIConnectionError, APITimeoutError) as err:
+                if intento == MAX_INTENTOS - 1:
+                    logger.error("Se agotaron los reintentos de conexion: %s", err)
+                    raise AIClientError(
+                        f"No se pudo conectar con {self.base_url} tras {MAX_INTENTOS} intentos: {err}"
+                    ) from err
+                time.sleep(RETRASO_REINTENTO)
+            except APIError as err:
+                logger.error("Error en la llamada al servicio remoto: %s", err)
+                raise AIClientError(f"No se pudo conectar con {self.base_url}: {err}") from err
+
+        if response is None:
+            raise AIClientError("No se recibio respuesta del servidor remoto")
 
         try:
-            response = requests.post(endpoint, json=payload, headers=headers, timeout=60.0)
-            response.raise_for_status()
-        except requests.RequestException as err:
-            logger.error("Error al conectar con el servidor remoto: %s", err)
-            raise AIClientError(f"No se pudo conectar con {self.base_url}: {err}") from err
-
-        try:
-            texto = response.json()["choices"][0]["message"]["content"]
-        except (IndexError, KeyError, TypeError, ValueError) as err:
+            texto = response.choices[0].message.content
+        except (AttributeError, IndexError, TypeError) as err:
             raise AIClientError("El servidor remoto devolvio una respuesta con formato inesperado") from err
 
         if not isinstance(texto, str) or not texto.strip():

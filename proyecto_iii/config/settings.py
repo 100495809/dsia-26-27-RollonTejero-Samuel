@@ -21,12 +21,9 @@ class Settings:
     NOMINATIM_RATE_LIMIT_DELAY = float(os.getenv("NOMINATIM_RATE_LIMIT_DELAY", "1.0"))
     NOMINATIM_MOCK = os.getenv("NOMINATIM_MOCK", "false").lower() in ("true", "1", "yes")
 
-    # Token oficial de Hugging Face requerido por rúbrica
-    HF_TOKEN = os.getenv("HF_TOKEN")
-
-    # Configuración del servicio LLM remoto vía Tailscale o servidor compatible
-    LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:8000")
-    LLM_MODEL_ID = os.getenv("LLM_MODEL_ID")
+    # Configuración del servicio NVIDIA NIM compatible con OpenAI
+    LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://integrate.api.nvidia.com/v1")
+    LLM_MODEL_ID = os.getenv("LLM_MODEL_ID", "nvidia/nemotron-3.5-super-vl-120b-a12b")
     LLM_API_KEY = os.getenv("NVIDIA_API_KEY") or os.getenv("LLM_API_KEY")
 
     # Modo mock para pruebas y CI sin requerir conexión externa

@@ -62,6 +62,14 @@ def ejecutar_entrenamiento(args):
     print(f"- MAE: {metricas['mae']} EUR")
     print(f"- RMSE: {metricas['rmse']} EUR")
     print(f"- R2 Score: {metricas['r2_score']}")
+    baseline = metricas["baseline"]
+    mejora = metricas["improvement_vs_baseline"]
+    print("\nComparacion con baseline (DummyRegressor):")
+    print(f"- MAE baseline: {baseline['mae']} EUR")
+    print(f"- RMSE baseline: {baseline['rmse']} EUR")
+    print(f"- R2 baseline: {baseline['r2_score']}")
+    print(f"- Reduccion MAE: {mejora['mae_reduction_percent']} %")
+    print(f"- Reduccion RMSE: {mejora['rmse_reduction_percent']} %")
 
 
 def ejecutar_tasacion(args):

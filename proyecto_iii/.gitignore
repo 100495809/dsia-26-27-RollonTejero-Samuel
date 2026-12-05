@@ -16,8 +16,9 @@ pycache_*/
 
 # Archivos generados en ejecución
 data/geo_cache.json
+data/madrid.csv
 data/*limpio.csv
 data/data_quality_report*.json
 
-# Modelos
-# models/
+# Modelos entrenados
+/models/*.joblib
