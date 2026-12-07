@@ -1,0 +1,9 @@
+{
+  "version": "modelo-v1",
+  "filename": "house_pricing_model.joblib",
+  "download_url": "https://github.com/100495809/dsia-26-27-RollonTejero-Samuel/releases/download/modelo-v1/house_pricing_model.joblib",
+  "sha256": "a65a6cb0dd5004968da5bbe828c98e37a01cf5538e4c0bec05fec3af5f978dde",
+  "size_bytes": 11587754,
+  "metrics_file": "models/metrics.json",
+  "metrics_sha256": "21ee00f52d934e66576c10dadf73066c4d1ba33c6ac1e98c18856adc6e69e912"
+}
