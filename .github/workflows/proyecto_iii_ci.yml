@@ -1,0 +1,37 @@
+name: CI Proyecto III
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proyecto_iii
+    env:
+      LLM_MOCK: "true"
+      NOMINATIM_MOCK: "true"
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: proyecto_iii/uv.lock
+
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Descargar y verificar el modelo
+        run: uv run python scripts/download_model.py
+
+      - name: Ejecutar pruebas y cobertura
+        run: uv run pytest --cov=src --cov=dashboard --cov=main --cov-report=term-missing
