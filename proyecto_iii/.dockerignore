@@ -1,0 +1,14 @@
+.git
+.venv
+**/.venv
+.env
+.env.*
+__pycache__
+**/__pycache__
+.pytest_cache
+**/.pytest_cache
+.coverage
+coverage.xml
+tests
+data
+models/*.joblib
