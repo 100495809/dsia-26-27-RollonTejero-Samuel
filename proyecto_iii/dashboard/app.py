@@ -19,6 +19,12 @@ with tab_tasacion:
     st.subheader("Solicitar una tasación")
     st.write("Introduce las características de la vivienda y elige cómo indicar su ubicación")
 
+    tipo_ubicacion = st.radio(
+        "Indica la ubicación mediante",
+        ["Distrito", "Coordenadas"],
+        horizontal=True,
+    )
+
     with st.form("formulario_tasacion"):
         columna_izquierda, columna_derecha = st.columns(2)
         with columna_izquierda:
@@ -45,12 +51,6 @@ with tab_tasacion:
                 step=1,
             )
             ascensor = st.checkbox("La vivienda tiene ascensor", value=True)
-
-        tipo_ubicacion = st.radio(
-            "Indica la ubicación mediante",
-            ["Distrito", "Coordenadas"],
-            horizontal=True,
-        )
 
         distrito = None
         latitud = None

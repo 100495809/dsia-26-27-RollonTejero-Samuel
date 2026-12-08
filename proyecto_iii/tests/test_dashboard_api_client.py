@@ -34,3 +34,16 @@ def test_dashboard_se_carga_sin_errores():
     resultado = AppTest.from_file(ruta_dashboard).run()
 
     assert not resultado.exception
+
+
+def test_selector_coordenadas_muestra_campos_de_latitud_y_longitud():
+    ruta_dashboard = Path(__file__).parent.parent / "dashboard" / "app.py"
+    resultado = AppTest.from_file(ruta_dashboard).run()
+
+    resultado.radio[0].set_value("Coordenadas").run()
+
+    etiquetas_campos = [campo.label for campo in resultado.number_input]
+    etiquetas_texto = [campo.label for campo in resultado.text_input]
+    assert "Latitud" in etiquetas_campos
+    assert "Longitud" in etiquetas_campos
+    assert "Distrito de Madrid" not in etiquetas_texto
