@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 from pathlib import Path
 import sys
@@ -12,8 +11,7 @@ _project_root = Path(__file__).resolve().parent.parent
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
-from config.settings import settings
-from src.clients.ai_client import AIClient, AIResponse
+from src.clients.ai_client import AIClient
 from src.clients.osm_client import NominatimClient
 from src.models.predictor import HousePricePredictor
 

@@ -36,7 +36,7 @@ def ejecutar_preprocesamiento(args):
     else:
         directorio_salida = settings.get_absolute_path("data")
 
-    df_limpio, reporte = run_pipeline(
+    _, reporte = run_pipeline(
         input_path=ruta_entrada,
         output_dir=directorio_salida,
         sample_size=args.sample,

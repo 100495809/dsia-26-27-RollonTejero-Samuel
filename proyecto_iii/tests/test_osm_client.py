@@ -2,7 +2,6 @@
 import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
-import pytest
 
 from src.clients.osm_client import NominatimClient, format_geo_key
 

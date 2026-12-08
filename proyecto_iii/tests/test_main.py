@@ -1,6 +1,5 @@
 """Pruebas unitarias para el punto de entrada unificado main.py"""
 import sys
-from pathlib import Path
 
 from main import main
 

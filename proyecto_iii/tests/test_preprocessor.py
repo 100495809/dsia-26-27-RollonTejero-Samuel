@@ -5,7 +5,6 @@ import pytest
 
 from src.clients.osm_client import NominatimClient
 from src.data.preprocessor import (
-    REQUIRED_COLUMNS,
     load_raw_data,
     enrich_with_geodata,
     clean_and_transform,

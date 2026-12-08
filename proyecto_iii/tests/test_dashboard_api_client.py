@@ -47,3 +47,25 @@ def test_selector_coordenadas_muestra_campos_de_latitud_y_longitud():
     assert "Latitud" in etiquetas_campos
     assert "Longitud" in etiquetas_campos
     assert "Distrito de Madrid" not in etiquetas_texto
+
+
+def test_dashboard_oculta_barrio_desconocido_en_resultado(mocker):
+    respuesta = mocker.Mock()
+    respuesta.ok = True
+    respuesta.status_code = 200
+    respuesta.json.return_value = {
+        "predicted_price": 420000,
+        "currency": "EUR",
+        "location": {"district": "Centro", "neighborhood": "Desconocido"},
+        "ai_provider": "mock",
+        "valuation_report": "Informe de prueba",
+    }
+    mocker.patch("requests.request", return_value=respuesta)
+    ruta_dashboard = Path(__file__).parent.parent / "dashboard" / "app.py"
+
+    resultado = AppTest.from_file(ruta_dashboard).run()
+    resultado.button[0].click().run()
+
+    textos = [elemento.value for elemento in resultado.markdown]
+    texto_ubicacion = next(texto for texto in textos if texto.startswith("**Ubicación:**"))
+    assert texto_ubicacion == "**Ubicación:** Centro"

@@ -2,7 +2,6 @@
 import json
 import logging
 import time
-from pathlib import Path
 import requests
 
 from config.settings import settings
@@ -82,7 +81,7 @@ class NominatimClient:
             time.sleep(self.delay - elapsed)
         self.last_request_time = time.time()
 
-    def _mock_response(self, lat_bin: float, lon_bin: float) -> dict:
+    def _mock_response(self) -> dict:
         """Devuelve datos geográficos simulados para pruebas y tests unitarios"""
         return {
             "district": "Centro",
@@ -105,7 +104,7 @@ class NominatimClient:
         # Paso 2: Si el modo mock está activo se devuelve respuesta simulada sin alterar la caché persistente
         if self.mock_mode:
             logger.debug("Modo mock activo para la coordenada %s", key)
-            return self._mock_response(lat_bin, lon_bin)
+            return self._mock_response()
 
         # Paso 3: Petición real a Nominatim respetando rate limiting
         self._apply_rate_limit()

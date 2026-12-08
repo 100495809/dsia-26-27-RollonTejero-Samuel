@@ -113,10 +113,11 @@ with tab_tasacion:
                     f"{resultado['predicted_price']:,.2f} {resultado['currency']}",
                 )
                 ubicacion = resultado["location"]
-                st.write(
-                    f"**Ubicación:** {ubicacion.get('district', 'Desconocido')} "
-                    f"— {ubicacion.get('neighborhood', 'Desconocido')}"
-                )
+                texto_ubicacion = f"**Ubicación:** {ubicacion.get('district', 'Desconocido')}"
+                barrio = ubicacion.get("neighborhood")
+                if barrio and barrio.strip().lower() != "desconocido":
+                    texto_ubicacion += f" — {barrio}"
+                st.write(texto_ubicacion)
                 st.write(f"**Proveedor del informe:** {resultado['ai_provider']}")
                 st.subheader("Informe de tasación")
                 st.markdown(resultado["valuation_report"])

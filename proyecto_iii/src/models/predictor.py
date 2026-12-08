@@ -1,6 +1,5 @@
 """Módulo de inferencia para realizar tasaciones con el modelo entrenado"""
 import logging
-from pathlib import Path
 import joblib
 import pandas as pd
 
