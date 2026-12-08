@@ -26,11 +26,32 @@ def test_main_evaluate_mock(monkeypatch, capsys):
 
 def test_main_preprocess_sample(monkeypatch, tmp_path):
     """Comprueba que el subcomando preprocess genera los archivos de salida simulados"""
+    archivo_entrada = tmp_path / "madrid_prueba.csv"
+    filas = [
+        "PRICE,CONSTRUCTEDAREA,ROOMNUMBER,BATHNUMBER,LATITUDE,LONGITUDE",
+        *[
+            f"{150000 + indice * 1000},{60 + indice},{1 + indice % 3},"
+            f"{1 + indice % 2},40.42,-3.71"
+            for indice in range(10)
+        ],
+    ]
+    archivo_entrada.write_text("\n".join(filas), encoding="utf-8")
+
     directorio_salida = str(tmp_path)
     monkeypatch.setattr(
         sys,
         "argv",
-        ["main.py", "preprocess", "--sample", "10", "--mock-geo", "--output-dir", directorio_salida],
+        [
+            "main.py",
+            "preprocess",
+            "--input",
+            str(archivo_entrada),
+            "--sample",
+            "10",
+            "--mock-geo",
+            "--output-dir",
+            directorio_salida,
+        ],
     )
     main()
 
