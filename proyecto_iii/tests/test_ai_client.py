@@ -54,7 +54,11 @@ def test_ai_client_remote_sends_openai_compatible_request(mocker):
         max_tokens=1024,
         extra_body={"chat_template_kwargs": {"enable_thinking": False}},
     )
-    assert resultado == AIResponse(provider="remote", text="Informe de tasacion")
+    assert resultado == AIResponse(
+        provider="remote",
+        text="Informe de tasacion",
+        model="nvidia/modelo-prueba",
+    )
 
 
 def test_ai_client_empty_model_uses_nvidia_default(mocker):
@@ -72,11 +76,12 @@ def test_ai_client_empty_model_uses_nvidia_default(mocker):
         mock_mode=False,
     )
 
-    client.complete("Valora este inmueble")
+    resultado = client.complete("Valora este inmueble")
 
     assert sdk.chat.completions.create.call_args.kwargs["model"] == (
         "nvidia/nemotron-3.5-super-vl-120b-a12b"
     )
+    assert resultado.model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
 
 def test_ai_client_retries_after_connection_error(mocker):
@@ -102,7 +107,11 @@ def test_ai_client_retries_after_connection_error(mocker):
     resultado = client.complete("Valora este inmueble")
 
     assert sdk.chat.completions.create.call_count == 2
-    assert resultado == AIResponse(provider="remote", text="Informe")
+    assert resultado == AIResponse(
+        provider="remote",
+        text="Informe",
+        model="nvidia/modelo-prueba",
+    )
 
 
 def test_ai_client_raises_error_when_retries_are_exhausted(mocker):

@@ -178,7 +178,7 @@ Para `/evaluate` se debe indicar un distrito o un par de coordenadas, pero no am
 
 El dashboard tiene dos pestañas:
 
-* **Tasación** permite introducir superficie, habitaciones, baños, ascensor y ubicación. Muestra el precio estimado, la ubicación obtenida y el informe generado.
+* **Tasación** permite introducir superficie, habitaciones, baños, ascensor y ubicación. Muestra el precio estimado, la ubicación obtenida, el informe generado y, cuando se usa el servicio remoto, el modelo que lo redactó.
 * **Operación** consulta `/health` y `/metrics` para mostrar el estado de la API, la latencia y las métricas del modelo.
 
 En Render la API no está publicada como una URL independiente. La pestaña de operación la consulta desde el dashboard a través de la conexión interna del servicio.

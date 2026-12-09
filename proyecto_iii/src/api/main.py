@@ -71,6 +71,7 @@ class EvaluationResponse(BaseModel):
     currency: str = "EUR"
     valuation_report: str
     ai_provider: str
+    ai_model: str | None = None
 
 
 @asynccontextmanager

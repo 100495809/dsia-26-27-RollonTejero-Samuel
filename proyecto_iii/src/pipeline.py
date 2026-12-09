@@ -130,6 +130,7 @@ class ValuationPipeline:
             "predicted_price": predicted_price,
             "valuation_report": ai_response.text,
             "ai_provider": ai_response.provider,
+            "ai_model": ai_response.model,
         }
 
         log.info("Proceso de tasacion completado exitosamente")

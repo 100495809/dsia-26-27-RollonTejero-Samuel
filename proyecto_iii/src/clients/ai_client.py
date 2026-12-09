@@ -18,6 +18,7 @@ class AIResponse:
     """Estructura tipada para la respuesta devuelta por el servicio de IA"""
     provider: str
     text: str
+    model: str | None = None
 
 
 class AIClientError(RuntimeError):
@@ -128,4 +129,4 @@ class AIClient:
         if not isinstance(texto, str) or not texto.strip():
             raise AIClientError("El modelo remoto no devolvio contenido de texto")
 
-        return AIResponse(provider="remote", text=texto.strip())
+        return AIResponse(provider="remote", text=texto.strip(), model=modelo_remoto)

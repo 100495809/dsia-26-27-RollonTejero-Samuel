@@ -175,6 +175,7 @@ def test_evaluate_returns_full_valuation_with_mock_services(mocker, tmp_path):
     assert resultado["location"]["neighborhood"] == "Sol"
     assert "[mock]" in resultado["valuation_report"]
     assert resultado["ai_provider"] == "mock"
+    assert resultado["ai_model"] is None
     predictor.predict_price.assert_called_once_with(
         {
             "CONSTRUCTEDAREA": 85,

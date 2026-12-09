@@ -49,6 +49,54 @@ def test_selector_coordenadas_muestra_campos_de_latitud_y_longitud():
     assert "Distrito de Madrid" not in etiquetas_texto
 
 
+def test_selector_distrito_envia_el_distrito_seleccionado(mocker):
+    respuesta = mocker.Mock()
+    respuesta.ok = True
+    respuesta.status_code = 200
+    respuesta.json.return_value = {
+        "predicted_price": 420000,
+        "currency": "EUR",
+        "location": {"district": "Salamanca", "neighborhood": "Recoletos"},
+        "ai_provider": "mock",
+        "valuation_report": "Informe de prueba",
+    }
+    peticion = mocker.patch("requests.request", return_value=respuesta)
+    ruta_dashboard = Path(__file__).parent.parent / "dashboard" / "app.py"
+
+    resultado = AppTest.from_file(ruta_dashboard).run()
+    assert resultado.selectbox[0].label == "Distrito de Madrid"
+
+    resultado.selectbox[0].set_value("Salamanca")
+    resultado.button[0].click()
+    resultado.run()
+
+    assert peticion.call_args.kwargs["json"]["district"] == "Salamanca"
+
+
+def test_dashboard_muestra_el_modelo_usado_para_generar_el_informe(mocker):
+    respuesta = mocker.Mock()
+    respuesta.ok = True
+    respuesta.status_code = 200
+    respuesta.json.return_value = {
+        "predicted_price": 420000,
+        "currency": "EUR",
+        "location": {"district": "Centro", "neighborhood": "Sol"},
+        "ai_provider": "remote",
+        "ai_model": "nvidia/modelo-prueba",
+        "valuation_report": "Informe de prueba",
+    }
+    mocker.patch("requests.request", return_value=respuesta)
+    ruta_dashboard = Path(__file__).parent.parent / "dashboard" / "app.py"
+
+    resultado = AppTest.from_file(ruta_dashboard).run()
+    resultado.button[0].click().run()
+
+    assert any(
+        "Informe generado con: NVIDIA · nvidia/modelo-prueba" in elemento.value
+        for elemento in resultado.caption
+    )
+
+
 def test_dashboard_oculta_barrio_desconocido_en_resultado(mocker):
     respuesta = mocker.Mock()
     respuesta.ok = True
@@ -67,5 +115,6 @@ def test_dashboard_oculta_barrio_desconocido_en_resultado(mocker):
     resultado.button[0].click().run()
 
     textos = [elemento.value for elemento in resultado.markdown]
-    texto_ubicacion = next(texto for texto in textos if texto.startswith("**Ubicación:**"))
-    assert texto_ubicacion == "**Ubicación:** Centro"
+    assert "**Ubicación**" in textos
+    assert "Centro" in textos
+    assert "Centro · Desconocido" not in textos
