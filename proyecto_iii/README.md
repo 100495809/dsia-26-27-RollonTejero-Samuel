@@ -72,11 +72,14 @@ El MAE indica que, en el conjunto de prueba, el error absoluto medio fue de unos
 Para repetir el entrenamiento se necesita `data/madrid.csv`. Primero se prepara el CSV y después se entrena el modelo:
 
 ```powershell
+cd proyecto_iii
 uv run python main.py preprocess --input data/madrid.csv
 uv run python main.py train --data data/madrid_limpio.csv
 ```
 
-La primera orden consulta Nominatim para completar la ubicación y guarda el resultado en `data/madrid_limpio.csv`. Puede tardar porque se respeta el límite de consultas del servicio. Para probar el flujo con una muestra pequeña y sin consultas reales de ubicación:
+El subcomando `preprocess` consulta Nominatim para obtener la ubicación de las viviendas y guarda los datos procesados en `data/madrid_limpio.csv`. En una instalación nueva, la caché geográfica no está incluida, por lo que la consulta de ubicaciones puede tardar debido al límite de peticiones del servicio. Por eso, se recomienda respetar la [política de Nominatim](https://operations.osmfoundation.org/policies/nominatim/) y no ejecutar el proceso completo varias veces seguidas.
+
+Para comprobar el proceso con una muestra pequeña y sin consultas reales de ubicación, se puede utilizar:
 
 ```powershell
 uv run python main.py preprocess --input data/madrid.csv --sample 500 --mock-geo
@@ -101,22 +104,31 @@ Docker ejecuta esa descarga durante la creación de la imagen. Si se entrena un 
 
 ## 3. Instalación y configuración local
 
-Se utiliza `uv` para instalar las dependencias definidas en `pyproject.toml` y fijadas en `uv.lock`.
+Se necesita Git, Python 3.10 o posterior y `uv`. Las instrucciones de instalación de `uv` están en su [documentación oficial](https://docs.astral.sh/uv/getting-started/installation/). Docker Compose es opcional y solo hace falta para la ejecución con contenedores.
 
-Desde la raíz del repositorio:
+Se utiliza `uv` para instalar las dependencias declaradas en `pyproject.toml` y fijadas en `uv.lock`; no se instala con `requirements.txt` ni hace falta activar el entorno virtual manualmente.
+
+Si todavía no se dispone de una copia local, se puede clonar el repositorio y acceder a la carpeta del Proyecto III:
 
 ```powershell
-Set-Location proyecto_iii
+git clone https://github.com/100495809/dsia-26-27-RollonTejero-Samuel.git
+cd dsia-26-27-RollonTejero-Samuel
+cd proyecto_iii
+```
+
+Desde la carpeta `proyecto_iii`, el siguiente bloque instala las dependencias, crea `.env` a partir de la plantilla y descarga el modelo:
+
+```powershell
 uv sync --locked
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv run python scripts/download_model.py
 ```
 
-`uv sync --locked` crea el entorno virtual y sincroniza las versiones fijadas en el archivo de bloqueo. El archivo `.env` contiene la configuración local y no se debe subir a Git.
+`uv sync --locked` crea `.venv` y sincroniza las versiones fijadas en el archivo lock. El archivo `.env` contiene la configuración local y no se debe subir a Git. La descarga del modelo es necesaria para arrancar la API y el dashboard; no requiere el dataset.
 
-La plantilla configura `LLM_MOCK=true`, por lo que las tasaciones utilizan un informe simulado y no consumen cuota de NVIDIA. Para probar una llamada real, configura en `.env` la clave `NVIDIA_API_KEY` y cambia `LLM_MOCK=false`. No escribas la clave en el README ni la añadas a Git. En Render se guarda como variable secreta del servicio.
+La plantilla configura `LLM_MOCK=true`, por lo que las tasaciones utilizan un informe simulado y no consumen cuota de NVIDIA. Para realizar una llamada real, se debe configurar en `.env` la clave `NVIDIA_API_KEY` y cambiar `LLM_MOCK=false`. La clave nunca debe escribirse en el README ni añadirse a Git. En Render se guarda como variable secreta del servicio.
 
-Para las pruebas y las demos locales se recomienda configurar también `NOMINATIM_MOCK=true`, así no se hacen consultas externas de geocodificación. Si quieres resolver coordenadas con Nominatim, deja `NOMINATIM_MOCK=false`; las solicitudes respetan una pausa mínima entre consultas.
+Para ejecutar localmente sin llamadas externas, también se debe establecer `NOMINATIM_MOCK=true` en `.env`. Si se quieren resolver coordenadas con Nominatim, se puede dejar `NOMINATIM_MOCK=false`; las solicitudes respetan una pausa mínima entre consultas.
 
 Las variables principales de `.env` son:
 
@@ -133,15 +145,15 @@ Las variables principales de `.env` son:
 
 ### 3.1. Arrancar la API y el dashboard sin Docker
 
-Abre dos terminales, ambas situadas en la carpeta `proyecto_iii`.
+Desde la carpeta `proyecto_iii`, se deben abrir dos terminales. Antes, es necesario completar la instalación, crear `.env` y descargar el modelo siguiendo la sección 3.
 
-En la primera, arranca FastAPI:
+En una terminal se inicia FastAPI:
 
 ```powershell
 uv run uvicorn src.api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-En la segunda, arranca el dashboard:
+En la otra terminal se inicia el dashboard:
 
 ```powershell
 uv run streamlit run dashboard/app.py
@@ -175,7 +187,7 @@ En Render la API no está publicada como una URL independiente. La pestaña de o
 
 ## 5. Ejecución con Docker Compose
 
-Docker Compose permite probar en local la API y el dashboard como dos contenedores conectados entre sí. Desde la carpeta `proyecto_iii`, asegúrate de tener creado y configurado `.env` como se explica en la sección anterior y arranca los servicios:
+Docker Compose permite ejecutar en local la API y el dashboard como dos contenedores conectados entre sí. Desde la carpeta `proyecto_iii`, debe estar creado y configurado `.env` como se explica en la sección 3. Después, se pueden iniciar los servicios:
 
 ```powershell
 docker compose up --build -d
@@ -185,6 +197,8 @@ La primera construcción descarga las dependencias, descarga y verifica el model
 
 * Dashboard: [http://localhost:8501](http://localhost:8501)
 * Documentación de la API: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+Para ejecutar sin servicios externos, `.env` debe tener `LLM_MOCK=true` y `NOMINATIM_MOCK=true` antes de iniciar Compose.
 
 Comandos útiles para trabajar:
 
@@ -205,7 +219,7 @@ docker compose start
 docker compose down
 ```
 
-Al cambiar el código, ejecuta `docker compose up --build -d` para que Docker vuelva a construir la imagen y use los cambios. Como el Dockerfile actual descarga el modelo durante la construcción, una reconstrucción puede volver a descargarlo si se invalida esa capa. Si solo cambias valores de `.env`, no hace falta reconstruir las imágenes; recrea el servicio API para aplicar la configuración:
+Al cambiar el código, se debe ejecutar `docker compose up --build -d` para que Docker vuelva a construir la imagen y aplique los cambios. Como el Dockerfile actual descarga el modelo durante la construcción, una reconstrucción puede volver a descargarlo si se invalida esa capa. Si solo cambian valores de `.env`, no hace falta reconstruir las imágenes; basta con recrear el servicio API para aplicar la configuración:
 
 ```powershell
 docker compose up -d --force-recreate api
@@ -219,7 +233,7 @@ docker compose up -d --force-recreate api
 
 Las pruebas comprueban la validación de la API, la predicción, el dashboard, la descarga verificada del modelo, el preprocesamiento y el flujo completo. Las llamadas a NVIDIA y Nominatim se simulan para que la suite no dependa de sus servicios ni consuma cuota.
 
-Para ejecutar las pruebas desde `proyecto_iii`, primero asegúrate de tener el modelo descargado y ejecuta:
+Para ejecutar las pruebas desde `proyecto_iii`, es necesario tener el modelo descargado. Después se ejecuta:
 
 ```powershell
 uv run pytest
@@ -232,6 +246,8 @@ uv run pytest --cov=src --cov=dashboard --cov=main --cov-report=term-missing
 ```
 
 GitHub Actions ejecuta estas pruebas en cada cambio a `main` y en las solicitudes de integración. El workflow instala las dependencias con `uv sync --locked`, descarga el modelo y ejecuta la suite con los servicios externos simulados.
+
+La declaración de uso de IA, incluyendo proveedor, tarea y modelo, está en [AI_USAGE.md](AI_USAGE.md).
 
 ---
 
@@ -246,6 +262,6 @@ La aplicación se publica como un único servicio Docker. Para configurarlo se u
 
 El proceso de arranque inicia FastAPI en una dirección interna y abre Streamlit en el puerto asignado por Render. Así el dashboard es la parte pública y se comunica con la API sin necesitar un segundo servicio.
 
-Como el servicio se creó desde la opción **Public Git Repository**, los cambios no se despliegan automáticamente. Después de subir el commit a GitHub, abre el servicio en Render, entra en **Deploys** y selecciona **Manual Deploy → Deploy latest commit**. La dirección pública del proyecto es [tasador-inmuebles-proyecto-iii.onrender.com](https://tasador-inmuebles-proyecto-iii.onrender.com/).
+Como el servicio se creó desde la opción **Public Git Repository**, los cambios no se despliegan automáticamente. Después de subir el commit a GitHub, se debe abrir el servicio en Render, acceder a **Deploys** y seleccionar **Manual Deploy → Deploy latest commit**. La dirección pública del proyecto es [tasador-inmuebles-proyecto-iii.onrender.com](https://tasador-inmuebles-proyecto-iii.onrender.com/).
 
 

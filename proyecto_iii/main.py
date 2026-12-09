@@ -1,4 +1,4 @@
-"""Punto de entrada principal y unificado para el Proyecto II"""
+"""Punto de entrada principal y unificado para el Proyecto III"""
 import argparse
 import sys
 from pathlib import Path
@@ -108,7 +108,7 @@ def ejecutar_tasacion(args):
 def main():
     """Configura los subcomandos de la aplicacion y delega la ejecucion"""
     parser = argparse.ArgumentParser(
-        description="Proyecto II: Sistema integral de tasacion inmobiliaria en Madrid",
+        description="Proyecto III: Sistema integral de tasacion inmobiliaria en Madrid",
     )
     subparsers = parser.add_subparsers(dest="comando", help="Comandos disponibles")
 
