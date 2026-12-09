@@ -143,11 +143,38 @@ st.markdown(
         color: #1d3145 !important;
     }
 
+    [data-testid="stSelectbox"] [role="group"] {
+        background: #ffffff !important;
+        border: 1px solid #cbd6e2 !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        color-scheme: light;
+    }
+
+    [data-testid="stSelectbox"] [role="group"]:hover {
+        border-color: #8ba3b5 !important;
+    }
+
+    [data-testid="stSelectbox"] [role="group"]:focus-within {
+        border-color: #17646a !important;
+        box-shadow: 0 0 0 1px #17646a !important;
+    }
+
     [data-testid="stSelectbox"] button[aria-haspopup="listbox"],
     [data-testid="stNumberInputStepDown"],
     [data-testid="stNumberInputStepUp"] {
         background: #ffffff;
         color: #33475b !important;
+    }
+
+    [data-testid="stTooltipContent"] {
+        background: #102b46 !important;
+        border: 1px solid #31516b !important;
+        border-radius: 8px !important;
+    }
+
+    [data-testid="stTooltipContent"] [data-testid="stMarkdownContainer"] p:not(.hero-kicker):not(.hero-copy) {
+        color: #f4f7fb !important;
     }
 
     [role="listbox"] {
